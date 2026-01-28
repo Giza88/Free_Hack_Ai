@@ -307,9 +307,27 @@ export default function Home() {
 
   const sendMessage = async () => {
     const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isLoading) {
+      return;
+    }
 
-    const nextMessages = [...messages, { role: "user", content: trimmed }];
+    const nextMessages: ChatMessage[] = [
+      ...messages,
+      { role: "user", content: trimmed },
+    ];
+    const trimmedModel = model.trim();
+    const preferredModel = selectedModel.trim() || trimmedModel;
+    const resolvedModel =
+      availableModels.length > 0 && !availableModels.includes(preferredModel)
+        ? availableModels[0]
+        : preferredModel;
+
+    if (resolvedModel && resolvedModel !== trimmedModel) {
+      setModel(resolvedModel);
+    }
+    if (resolvedModel && resolvedModel !== selectedModel) {
+      setSelectedModel(resolvedModel);
+    }
     if (streamEnabled) {
       setMessages([...nextMessages, { role: "assistant", content: "" }]);
     } else {
@@ -326,7 +344,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: nextMessages,
-          model: model.trim(),
+          model: resolvedModel,
           ollamaUrl: ollamaUrl.trim(),
           stream: streamEnabled,
         }),
@@ -472,6 +490,11 @@ export default function Home() {
     }
   };
 
+  useEffect(() => {
+    if (!ollamaUrl.trim()) return;
+    void testConnection();
+  }, []);
+
   const lessonItems = studyPlan.flatMap((week) =>
     week.days.map((topic, index) => ({
       id: `w${week.week}-d${index + 1}`,
@@ -524,13 +547,13 @@ export default function Home() {
   const showInputAtTop = messages.length === 0;
   const inputPanel = (
     <>
-      <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-wrap items-center gap-3 text-xs text-cyan-200/70">
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={streamEnabled}
             onChange={(event) => setStreamEnabled(event.target.checked)}
-            className="h-3 w-3 rounded border border-zinc-300 text-black focus:ring-2 focus:ring-black dark:border-zinc-700 dark:bg-zinc-950"
+            className="h-3 w-3 rounded border border-cyan-400/40 bg-[#0B0D14] text-cyan-300 focus:ring-2 focus:ring-cyan-300/70"
           />
           Streaming
         </label>
@@ -546,13 +569,13 @@ export default function Home() {
             }
           }}
           placeholder="Ask about today’s lesson..."
-          className="flex-1 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-zinc-100"
+          className="flex-1 rounded-md border border-cyan-400/40 bg-[#0B0D14] px-3 py-2 text-sm text-cyan-50 shadow-[inset_0_0_12px_rgba(0,245,255,0.12)] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
         />
         <button
           type="button"
           onClick={sendMessage}
           disabled={isLoading}
-          className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-black"
+          className="rounded-md border border-cyan-400/60 bg-cyan-500/10 px-4 py-2 text-sm font-medium text-cyan-50 shadow-[0_0_12px_rgba(0,245,255,0.25)] transition hover:border-cyan-300 hover:text-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? "Thinking..." : "Send"}
         </button>
@@ -566,7 +589,7 @@ export default function Home() {
           key={prompt}
           type="button"
           onClick={() => setInput(prompt)}
-          className="rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-white"
+          className="rounded-full border border-cyan-400/40 px-3 py-1 text-xs text-cyan-200/70 transition hover:border-cyan-300 hover:text-cyan-100"
         >
           {prompt}
         </button>
@@ -657,7 +680,7 @@ export default function Home() {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black"
+      className="flex min-h-screen items-center justify-center bg-[#0A0A0F] font-sans text-[#E7E7F2]"
       style={{
         backgroundImage: "url(/headingPic.png)",
         backgroundRepeat: "no-repeat",
@@ -667,88 +690,131 @@ export default function Home() {
     >
       <main className="flex min-h-screen w-full max-w-6xl flex-col gap-6 py-16 px-6">
         <header className="flex flex-col gap-2">
-          <div className="flex items-center gap-3">
+          <div className="relative flex items-center gap-3">
+            <span className="pointer-events-none absolute -left-3 -top-2 h-12 w-52 rounded-full bg-cyan-400/30 blur-2xl" />
             <img
               src="/icon.png"
               alt="GhostWireAI logo"
-              className="h-10 w-10 rounded-xl"
+              className="relative z-10 h-10 w-10 rounded-xl shadow-[0_0_14px_rgba(0,245,255,0.35)]"
             />
-            <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
+            <h1 className="relative z-10 text-3xl font-black tracking-[0.12em] text-[#E7E7F2] drop-shadow-[0_0_14px_rgba(0,245,255,0.35)]">
               GhostWireAI
             </h1>
           </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-[0.65rem] uppercase tracking-[0.35em] text-cyan-300/70">
             30-minute daily path into cybersecurity fundamentals.
           </p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-          <section className="flex min-h-[520px] flex-1 flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="relative flex min-h-[520px] flex-1 flex-col gap-4 overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 shadow-[0_0_18px_rgba(0,245,255,0.2)]">
+            <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
+            <div
+              className="pointer-events-none absolute inset-0 opacity-25"
+              style={{
+                backgroundImage:
+                  "linear-gradient(135deg, rgba(0,245,255,0.12), transparent 60%)",
+              }}
+            />
             {showInputAtTop && (
-              <div className="flex flex-col gap-3">
+              <div className="relative z-10 flex flex-col gap-3">
                 {inputPanel}
                 {promptPanel}
               </div>
             )}
 
-            <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
+            <div className="relative z-10 flex flex-1 flex-col gap-4 overflow-y-auto">
               {messages.length === 0 ? (
-                <div className="text-sm text-zinc-500">
+                <div className="text-sm text-cyan-200/60">
                   Ask for today&apos;s lesson to get started.
                 </div>
               ) : (
                 messages.map((message, index) => (
                 <div
                   key={`${message.role}-${index}`}
-                  className={`rounded-md px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                  className={`flex items-end gap-2 ${
+                    message.role === "user"
+                      ? "justify-end self-end"
+                      : "justify-start self-start"
+                  }`}
+                >
+                  {message.role === "assistant" && (
+                    <div className="flex items-center gap-1 text-cyan-300/80">
+                      <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(0,245,255,0.8)]" />
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 12"
+                        className="h-3 w-4 opacity-80"
+                      >
+                        <path
+                          d="M1 6h3l2-3 3 6 3-8 3 5h3"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                  <div
+                    className={`rounded-md px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
                       message.role === "user"
-                        ? "self-end bg-black text-white dark:bg-zinc-100 dark:text-black"
-                        : "self-start bg-zinc-100 text-black dark:bg-zinc-800 dark:text-zinc-100"
+                        ? "border border-cyan-400/70 bg-[#0B0D14] text-cyan-50 shadow-[0_0_12px_rgba(0,245,255,0.25)]"
+                        : "border border-fuchsia-400/40 bg-[#0F111A] text-[#E7E7F2] shadow-[0_0_10px_rgba(255,43,194,0.18)]"
                     }`}
                   >
                     {message.content}
                   </div>
+                  {message.role === "user" && (
+                    <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-fuchsia-300 shadow-[0_0_8px_rgba(255,43,194,0.7)]" />
+                  )}
+                </div>
                 ))
               )}
             </div>
 
-            {!showInputAtTop && promptPanel}
+            {!showInputAtTop && <div className="relative z-10">{promptPanel}</div>}
 
             {error && (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+              <div className="relative z-10 rounded-md border border-red-500/60 bg-red-950/40 px-3 py-2 text-sm text-red-200 shadow-[0_0_12px_rgba(255,90,90,0.2)]">
                 <div>{error}</div>
                 {errorHint && <div className="mt-2 text-xs">{errorHint}</div>}
               </div>
             )}
 
-          {!showInputAtTop && inputPanel}
+          {!showInputAtTop && <div className="relative z-10">{inputPanel}</div>}
           </section>
 
           <aside className="flex flex-col gap-4">
-            <section className="relative overflow-hidden rounded-lg border border-emerald-900/70 bg-emerald-950/90 p-4 text-sm text-emerald-50 shadow-[0_0_0_1px_rgba(16,185,129,0.2)]">
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
               <div
-                className="pointer-events-none absolute inset-0 opacity-40"
+                className="pointer-events-none absolute inset-0 opacity-30"
                 style={{
                   backgroundImage:
-                    "linear-gradient(rgba(16,185,129,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.12) 1px, transparent 1px)",
-                  backgroundSize: "16px 16px",
+                    "linear-gradient(rgba(0,245,255,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,43,194,0.1) 1px, transparent 1px)",
+                  backgroundSize: "18px 18px",
                 }}
               />
               <div className="relative z-10">
-                <h2 className="text-sm font-semibold text-emerald-50">
+                <div className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                  STATUS
+                </div>
+                <h2 className="mt-1 text-sm font-semibold text-[#E7E7F2]">
                   🧩 Conversation History
                 </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={createNewSession}
-                    className="rounded-md border border-emerald-700/70 bg-emerald-900/40 px-3 py-1 text-xs font-semibold text-emerald-50 transition hover:border-emerald-400 hover:bg-emerald-900/70"
+                    className="rounded-md border border-cyan-400/40 bg-cyan-900/20 px-3 py-1 text-xs font-semibold text-cyan-100 transition hover:border-cyan-300 hover:bg-cyan-900/40"
                   >
                     New session
                   </button>
                 </div>
                 {sessions.length === 0 ? (
-                  <div className="mt-3 text-xs text-emerald-200/70">
+                  <div className="mt-3 text-xs text-cyan-200/70">
                     No saved sessions yet.
                   </div>
                 ) : (
@@ -758,22 +824,25 @@ export default function Home() {
                         key={session.id}
                         className={`rounded-md border px-3 py-2 text-xs ${
                           session.id === activeSessionId
-                            ? "border-emerald-300 bg-emerald-300/20 text-emerald-50"
-                            : "border-emerald-800/70 text-emerald-100"
+                            ? "border-cyan-300 bg-cyan-300/10 text-cyan-50 shadow-[0_0_10px_rgba(0,245,255,0.25)]"
+                            : "border-cyan-400/20 text-cyan-100"
                         }`}
                       >
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => loadSession(session.id)}
-                          className="truncate text-left font-semibold"
+                          className="flex items-center gap-2 truncate text-left font-semibold"
                         >
+                          {session.id === activeSessionId && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" />
+                          )}
                           {session.title}
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteSession(session.id)}
-                          className="text-[10px] text-emerald-200/60 transition hover:text-emerald-100"
+                          className="text-[10px] text-cyan-200/60 transition hover:text-cyan-100"
                         >
                           Delete
                         </button>
@@ -798,43 +867,47 @@ export default function Home() {
               )}
               </div>
             </section>
-            <section className="rounded-lg border border-zinc-200 bg-zinc-100 p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <h2 className="text-sm font-semibold text-black dark:text-zinc-100">
-              💻 Model & Connection
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
+              <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                💻 Link Status
               </h2>
-                <p className="mt-2">
+              <div className="mt-1 text-sm font-semibold text-[#E7E7F2]">
+                Model & Connection
+              </div>
+              <p className="mt-2 text-xs text-cyan-200/70">
                 Recommended: <span className="font-semibold">llama3.1:8b</span>.
                 Lower-end hardware can try{" "}
                 <span className="font-semibold">qwen2.5:7b</span>.
-                </p>
+              </p>
               <div className="mt-4 flex flex-col gap-3">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-cyan-300/70">
                 Ollama URL
               </label>
               <input
                 value={ollamaUrl}
                 onChange={(event) => setOllamaUrl(event.target.value)}
                 placeholder="http://localhost:11434"
-                className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-zinc-100"
+                className="w-full rounded-md border border-cyan-400/30 bg-[#0B0D14] px-3 py-2 text-xs text-cyan-50 shadow-[inset_0_0_10px_rgba(0,245,255,0.08)] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
               />
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <label className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-cyan-300/70">
                 Model
               </label>
               <input
                 value={model}
                 onChange={(event) => setModel(event.target.value)}
                 placeholder="llama3.1:8b"
-                className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-zinc-100"
+                className="w-full rounded-md border border-cyan-400/30 bg-[#0B0D14] px-3 py-2 text-xs text-cyan-50 shadow-[inset_0_0_10px_rgba(0,245,255,0.08)] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
               />
                 {availableModels.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <label className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                    <label className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-cyan-300/70">
                       Installed Models
                     </label>
                     <select
                       value={selectedModel}
                       onChange={(event) => setSelectedModel(event.target.value)}
-                      className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs text-black focus:outline-none focus:ring-2 focus:ring-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-zinc-100"
+                      className="w-full rounded-md border border-cyan-400/30 bg-[#0B0D14] px-3 py-2 text-xs text-cyan-50 shadow-[inset_0_0_10px_rgba(0,245,255,0.08)] focus:outline-none focus:ring-2 focus:ring-cyan-300/70"
                     >
                       {availableModels.map((name) => (
                         <option key={name} value={name}>
@@ -849,7 +922,7 @@ export default function Home() {
                           setModel(selectedModel);
                         }
                       }}
-                      className="w-fit rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-white"
+                      className="w-fit rounded-md border border-cyan-400/40 px-3 py-1 text-xs font-semibold text-cyan-200 transition hover:border-cyan-300 hover:text-cyan-50"
                     >
                       Use selected model
                     </button>
@@ -860,85 +933,92 @@ export default function Home() {
                     type="button"
                     onClick={testConnection}
                     disabled={isTestingConnection}
-                    className="rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-white"
+                    className="rounded-md border border-cyan-400/40 px-3 py-1 text-xs font-semibold text-cyan-200 transition hover:border-cyan-300 hover:text-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isTestingConnection ? "Testing..." : "Test Connection"}
                   </button>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-cyan-200/60">
                     Changes save automatically.
                   </span>
                 </div>
                 {connectionStatus && (
-                  <div className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-2 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                    {connectionStatus}
+                  <div className="flex items-center gap-2 rounded-md border border-cyan-400/30 bg-cyan-950/40 px-2 py-2 text-xs text-cyan-100 shadow-[0_0_10px_rgba(0,245,255,0.2)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" />
+                    <span>{connectionStatus}</span>
                   </div>
                 )}
                 {availableModels.length > 0 && (
-                  <div className="text-xs text-zinc-500">
+                  <div className="text-xs text-cyan-200/60">
                     Installed models: {availableModels.join(", ")}
                   </div>
                 )}
               </div>
             </section>
 
-            <section className="relative overflow-hidden rounded-lg border border-emerald-900/70 bg-zinc-950 p-4 text-sm text-emerald-50 shadow-[0_0_0_1px_rgba(16,185,129,0.2)]">
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
               <div
-                className="pointer-events-none absolute inset-0 opacity-35"
+                className="pointer-events-none absolute inset-0 opacity-30"
                 style={{
                   backgroundImage:
-                    "linear-gradient(rgba(16,185,129,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.12) 1px, transparent 1px)",
-                  backgroundSize: "18px 18px",
+                    "linear-gradient(rgba(0,245,255,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(255,43,194,0.1) 1px, transparent 1px)",
+                  backgroundSize: "20px 20px",
                 }}
               />
               <div className="relative z-10">
-                <h2 className="text-sm font-semibold text-emerald-50">
+                <div className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                  SYS PROGRESS
+                </div>
+                <h2 className="mt-1 text-sm font-semibold text-[#E7E7F2]">
                   Progress Tracker
                 </h2>
                 <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs text-emerald-200/80">
+                  <div className="flex items-center justify-between text-xs text-cyan-200/70">
                     <span>
                       {completedCount} / {totalCount} lessons completed
                     </span>
                     <span>{progressPercent}%</span>
                   </div>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-950/60">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#0B0D14]">
                     <div
-                      className="h-full rounded-full bg-emerald-400 transition-all"
+                      className="relative h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-emerald-300 shadow-[0_0_10px_rgba(72,255,90,0.7)] transition-all"
                       style={{ width: `${progressPercent}%` }}
-                    />
+                    >
+                      <span className="absolute right-0 top-0 h-full w-3 bg-cyan-200/80 blur-[6px]" />
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-emerald-200/80">
+                <div className="mt-3 text-xs text-cyan-200/70">
                   Week {weekIndex} · Day {dayIndex}
                 </div>
-                <div className="mt-2 text-sm font-semibold text-emerald-50">
+                <div className="mt-2 text-sm font-semibold text-[#E7E7F2]">
                   {getTodayPlan().focus}
                 </div>
-                <div className="mt-1 text-xs text-emerald-200/80">
+                <div className="mt-1 text-xs text-cyan-200/70">
                   {getTodayPlan().topic}
                 </div>
-                <div className="mt-2 text-xs text-emerald-200/70">
+                <div className="mt-2 text-xs text-cyan-200/60">
                   Labs: {getTodayPlan().labs.join(", ")}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={generateTodaysPrompt}
-                    className="rounded-md border border-emerald-700/70 bg-emerald-900/40 px-3 py-1 text-xs font-semibold text-emerald-50 transition hover:border-emerald-400 hover:bg-emerald-900/70"
+                    className="rounded-md border border-cyan-400/40 bg-cyan-900/20 px-3 py-1 text-xs font-semibold text-cyan-100 transition hover:border-cyan-300 hover:bg-cyan-900/40"
                   >
                     Generate today&apos;s session
                   </button>
                   <button
                     type="button"
                     onClick={advanceProgress}
-                    className="rounded-md border border-emerald-700/70 bg-emerald-900/40 px-3 py-1 text-xs font-semibold text-emerald-50 transition hover:border-emerald-400 hover:bg-emerald-900/70"
+                    className="rounded-md border border-cyan-400/40 bg-cyan-900/20 px-3 py-1 text-xs font-semibold text-cyan-100 transition hover:border-cyan-300 hover:bg-cyan-900/40"
                   >
                     Mark day complete
                   </button>
                   <button
                     type="button"
                     onClick={resetProgress}
-                    className="rounded-md border border-emerald-800/70 px-3 py-1 text-xs text-emerald-200/70 transition hover:border-emerald-400 hover:text-emerald-50"
+                    className="rounded-md border border-cyan-400/30 px-3 py-1 text-xs text-cyan-200/70 transition hover:border-cyan-300 hover:text-cyan-50"
                   >
                     Reset
                   </button>
@@ -946,45 +1026,62 @@ export default function Home() {
               </div>
             </section>
 
-            <section className="rounded-lg border-4 border-emerald-950/70 bg-emerald-950/90 p-4 text-sm text-emerald-100 shadow-[0_0_0_2px_rgba(15,118,110,0.3)]">
-              <h2 className="text-sm font-semibold text-emerald-50">
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
+              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                Training Path
+              </div>
+              <h2 className="mt-1 text-sm font-semibold text-[#E7E7F2]">
                 Lesson Board
               </h2>
               <div className="mt-3 flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-2">
-                {lessonItems.map((lesson) => {
+                {lessonItems.map((lesson, index) => {
                   const isDone = completedLessons[lesson.id];
+                  const showWeekDivider =
+                    index === 0 || lessonItems[index - 1].week !== lesson.week;
                   return (
-                    <button
-                      key={lesson.id}
-                      type="button"
-                      onClick={() =>
-                        setCompletedLessons((prev) => ({
-                          ...prev,
-                          [lesson.id]: !isDone,
-                        }))
-                      }
-                      className={`flex items-start gap-2 rounded-md px-2 py-1 text-left text-xs transition ${
-                        isDone
-                          ? "bg-emerald-900/60 text-emerald-200 line-through"
-                          : "bg-emerald-900/30 text-emerald-50"
-                      }`}
-                    >
-                      <span className="text-sm text-emerald-50">
-                        {isDone ? "✔" : "☐"}
-                      </span>
-                      <span>
-                        Week {lesson.week} · Day {lesson.day}: {lesson.topic}
-                      </span>
-                    </button>
+                    <div key={lesson.id} className="flex flex-col gap-2">
+                      {showWeekDivider && (
+                        <div className="flex items-center gap-2 text-[0.6rem] uppercase tracking-[0.3em] text-cyan-300/70">
+                          <span>Week {lesson.week}</span>
+                          <span className="h-px flex-1 bg-cyan-400/30" />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCompletedLessons((prev) => ({
+                            ...prev,
+                            [lesson.id]: !isDone,
+                          }))
+                        }
+                        className={`flex items-start gap-2 rounded-md border border-cyan-400/20 px-2 py-1 text-left text-xs transition ${
+                          isDone
+                            ? "bg-cyan-900/20 text-cyan-200/60 line-through"
+                            : "bg-[#0B0D14] text-cyan-100"
+                        }`}
+                      >
+                        <span
+                          className={`text-sm ${
+                            isDone
+                              ? "text-emerald-300 drop-shadow-[0_0_6px_rgba(72,255,90,0.7)]"
+                              : "text-cyan-300/70"
+                          }`}
+                        >
+                          {isDone ? "✔" : "☐"}
+                        </span>
+                        <span>
+                          Week {lesson.week} · Day {lesson.day}: {lesson.topic}
+                        </span>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
             </section>
 
-            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <h2 className="text-sm font-semibold text-black dark:text-zinc-100">
-                Session Notes
-              </h2>
+            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700">
+              <h2 className="text-sm font-semibold text-black">Session Notes</h2>
               <div className="mt-3 relative">
                 <div
                   className="pointer-events-none absolute -inset-2 -z-10 rounded-md bg-sky-200 shadow-md"
@@ -999,45 +1096,52 @@ export default function Home() {
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="Write your notes here..."
                   rows={6}
-                  className="w-full rounded-md border border-yellow-300 bg-gradient-to-br from-yellow-200 to-yellow-100 px-3 py-2 text-xs text-black shadow-lg focus:outline-none focus:ring-2 focus:ring-black dark:border-yellow-300 dark:from-yellow-200 dark:to-yellow-100 dark:text-black"
+                  className="w-full rounded-md border border-yellow-300 bg-gradient-to-br from-yellow-200 to-yellow-100 px-3 py-2 text-xs text-black shadow-lg focus:outline-none focus:ring-2 focus:ring-black"
                 />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={copyNotes}
-                  className="rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-white"
+                  className="rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900"
                 >
                   Copy notes
                 </button>
                 <button
                   type="button"
                   onClick={downloadNotes}
-                  className="rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-white"
+                  className="rounded-md border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-900"
                 >
                   Download .txt
                 </button>
                 <button
                   type="button"
                   onClick={() => setNotes("")}
-                  className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-100 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+                  className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-100"
                 >
                   Delete notes
                 </button>
               </div>
             </section>
 
-            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <h2 className="text-sm font-semibold text-black dark:text-zinc-100">
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
+              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                SYNC
+              </div>
+              <h2 className="mt-1 text-sm font-semibold text-[#E7E7F2]">
                 🕒 Daily 30-Minute Format
               </h2>
               <div className="mt-3 flex flex-col gap-2">
                 {dailySession.map((item) => (
-                  <div key={item.title} className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-800">
-                    <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+                  <div
+                    key={item.title}
+                    className="rounded-md border border-cyan-400/20 bg-[#0B0D14] p-2"
+                  >
+                    <div className="text-xs font-semibold text-cyan-100">
                       {item.title}
                     </div>
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <div className="text-xs text-cyan-200/70">
                       {item.detail}
                     </div>
                   </div>
@@ -1045,25 +1149,32 @@ export default function Home() {
               </div>
             </section>
 
-            <section className="rounded-lg border border-zinc-200 bg-white p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-              <h2 className="text-sm font-semibold text-black dark:text-zinc-100">
+            <section className="relative overflow-hidden rounded-lg border border-cyan-400/40 bg-[#0D0F17] p-4 text-sm text-[#E7E7F2] shadow-[0_0_16px_rgba(0,245,255,0.18)]">
+              <span className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-cyan-300/70" />
+              <div className="text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
+                STATUS
+              </div>
+              <h2 className="mt-1 text-sm font-semibold text-[#E7E7F2]">
                 8-Week Beginner Plan
               </h2>
               <div className="mt-3 flex max-h-[360px] flex-col gap-3 overflow-y-auto pr-2">
                 {studyPlan.map((week) => (
-                  <div key={week.week} className="rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  <div
+                    key={week.week}
+                    className="rounded-md border border-cyan-400/20 bg-[#0B0D14] p-3"
+                  >
+                    <div className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300/70">
                       Week {week.week}
                     </div>
-                    <div className="text-sm font-semibold text-black dark:text-zinc-100">
+                    <div className="text-sm font-semibold text-[#E7E7F2]">
                       {week.focus}
                     </div>
-                    <ul className="mt-2 list-disc pl-4 text-xs text-zinc-600 dark:text-zinc-400">
+                    <ul className="mt-2 list-disc pl-4 text-xs text-cyan-200/70">
                       {week.days.map((day, index) => (
                         <li key={`${week.week}-${day}-${index}`}>{day}</li>
                       ))}
                     </ul>
-                    <div className="mt-2 text-xs text-zinc-500">
+                    <div className="mt-2 text-xs text-cyan-200/60">
                       Labs: {week.labs.join(", ")}
                     </div>
                   </div>
